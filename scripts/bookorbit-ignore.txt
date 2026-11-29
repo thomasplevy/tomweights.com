@@ -1,2 +1,7 @@
 # Books the BookOrbit sync should never add as reviews.
 # One ISBN or title per line. Blank lines and # comments are ignored.
+
+# Ebook ISBNs BookOrbit may still have for reviews already on the site under
+# a different ISBN (print edition, for the cover and Bookshop link).
+9781250166609 # Edgedancer, Tor ebook (site uses the 2017 Tor hardcover, 9781250166548)
+9781399601344 # Wind and Truth, Gollancz ebook (site uses the Tor hardcover, 9781250319180)
