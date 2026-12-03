@@ -363,10 +363,6 @@ h4 {
 	font-style: italic;
 }
 
-.post-follow {
-	font-size: var(--size-small);
-}
-
 .entry ul,
 .entry ol {
 	padding-left: 1.5em;

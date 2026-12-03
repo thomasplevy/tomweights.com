@@ -1,9 +1,0 @@
-<p class="post-follow">
-	To catch the next one, follow along via <a href="/feed/">RSS</a>
-	{%- for item in social -%}
-		{%- if item.label == "LinkedIn" %}, <a href="{{ item.url }}">LinkedIn</a>{% endif -%}
-	{%- endfor -%}
-	{%- for item in social -%}
-		{%- if item.label == "Bluesky" %}, or <a href="{{ item.url }}">Bluesky</a>{% endif -%}
-	{%- endfor -%}.
-</p>
