@@ -1,0 +1,7 @@
+{# Expects `adjacent` ({ older, newer }) and `label` ("Blog posts" or "Reviews"). Renders nothing when neither exists. #}
+{% if adjacent.older or adjacent.newer %}
+<nav class="entry-nav" aria-label="{{ label }}">
+	{% if adjacent.older %}<a class="entry-nav__prev" href="{{ adjacent.older.url }}" rel="prev"><span aria-hidden="true">&larr;</span> Previous</a>{% endif %}
+	{% if adjacent.newer %}<a class="entry-nav__next" href="{{ adjacent.newer.url }}" rel="next">Next <span aria-hidden="true">&rarr;</span></a>{% endif %}
+</nav>
+{% endif %}
