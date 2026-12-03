@@ -11,4 +11,7 @@ layout: layouts/base.njk
 		</p>
 		{{ content | safe }}
 	</div>
+	{% set adjacent = collections.posts | neighbors(page) %}
+	{% set label = "More blog posts" %}
+	{% include "partials/prev-next.njk" %}
 </main>

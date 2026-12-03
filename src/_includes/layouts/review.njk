@@ -35,4 +35,7 @@ layout: layouts/base.njk
 		</section>
 		{{ content | safe }}
 	</div>
+	{% set adjacent = collections.reviews | neighbors(page) %}
+	{% set label = "More reviews" %}
+	{% include "partials/prev-next.njk" %}
 </main>

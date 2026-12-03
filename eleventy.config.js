@@ -19,6 +19,15 @@ module.exports = function (eleventyConfig) {
 		api.getFilteredByGlob("src/blog/posts/*.md").sort((a, b) => b.date - a.date)
 	);
 
+	// The collections here are sorted newest first, so the item after a page is the older one and the
+	// item before it is the newer one. Returns { older, newer }, either of which may be undefined.
+	eleventyConfig.addFilter("neighbors", (collection, page) => {
+		const items = collection ?? [];
+		const i = items.findIndex((item) => item.inputPath === page.inputPath);
+		if (i === -1) return {};
+		return { newer: items[i - 1], older: items[i + 1] };
+	});
+
 	eleventyConfig.addFilter("readableDate", (dateObj) =>
 		new Intl.DateTimeFormat("en-US", {
 			year: "numeric",

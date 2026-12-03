@@ -382,6 +382,26 @@ h4 {
 	color: var(--color-primary);
 }
 
+.entry-nav {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-20);
+	width: min(640px, 90vw);
+	margin: 0 auto;
+	padding: var(--space-40) 0;
+	border-top: 1px solid var(--color-tertiary);
+	font-size: var(--size-small);
+}
+
+.entry-nav a {
+	color: var(--color-secondary);
+}
+
+.entry-nav__next {
+	margin-left: auto;
+	text-align: right;
+}
+
 .post-list {
 	list-style: none;
 	margin: 0;
