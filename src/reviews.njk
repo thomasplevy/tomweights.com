@@ -3,6 +3,7 @@ layout: layouts/page.njk
 title: Reviews
 description: Book reviews, with a star rating and the day I finished each one.
 permalink: /reviews/
+feedKind: reviews
 ---
 {% if collections.reviews.length %}
 <ul class="post-list review-list">
@@ -27,7 +28,6 @@ permalink: /reviews/
 	</li>
 	{% endfor %}
 </ul>
-<p class="post-meta">Follow along with the <a href="/reviews/feed/">reviews feed</a>.</p>
 {% else %}
 <p>No reviews yet.</p>
 {% endif %}

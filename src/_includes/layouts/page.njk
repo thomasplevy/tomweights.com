@@ -4,6 +4,9 @@ layout: layouts/base.njk
 <main id="content" class="content content--page">
 	<div class="page-header">
 		<h1>{{ title }}</h1>
+		{% if feedKind %}
+		{% include "partials/rss-icon.njk" %}
+		{% endif %}
 	</div>
 	<div class="entry">
 		{{ content | safe }}
