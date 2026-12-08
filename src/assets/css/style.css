@@ -339,11 +339,54 @@ h4 {
 	margin: 0 auto;
 	padding: 0 0 1vh var(--space-20);
 	border-bottom: 6px solid var(--color-secondary);
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--space-20);
 }
 
 .page-header h1 {
+	min-width: 0;
 	margin: 0;
 	font-weight: 400;
+}
+
+/* RSS icon at the right end of the heading row. The box is a 44px tap target; negative margins keep it from growing the row or pushing the glyph off the underline's edge. */
+.feed-link {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	margin: -0.5rem -0.75rem -0.5rem 0;
+	color: var(--color-secondary);
+	fill: currentColor;
+	opacity: 0.75;
+	transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.feed-link svg {
+	width: 1.25rem;
+	height: 1.25rem;
+	display: block;
+}
+
+.feed-link:hover,
+.feed-link:focus-visible {
+	color: var(--color-primary);
+	opacity: 1;
+}
+
+.feed-link:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.feed-link {
+		transition: none;
+	}
 }
 
 .entry {
