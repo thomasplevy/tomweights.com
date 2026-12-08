@@ -14,4 +14,13 @@ eleventyExcludeFromCollections: true
 	</url>
 	{%- endif %}
 	{%- endfor %}
+	{#- Eleventy only puts the first page of a paginated template in collections.all, so the review year pages are listed here.
+	    The newest year's first page is /reviews/, which is already listed above. #}
+	{%- for pg in collections.reviewYearPages %}
+	{%- if not pg.canonical %}
+	<url>
+		<loc>{{ site.url }}/reviews/{{ pg.path }}</loc>
+	</url>
+	{%- endif %}
+	{%- endfor %}
 </urlset>

@@ -1,0 +1,225 @@
+/* The reviews timeline and its year chips. Uses the site's variables from style.css. */
+
+/* Year chips: links between the year pages. */
+.year-chips ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.year-chips a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5em;
+	min-height: 2.75rem;
+	padding: 0 0.9em;
+	border: 1px solid var(--color-tertiary);
+	border-radius: 999px;
+	color: var(--color-contrast);
+	font-size: var(--size-small);
+	text-decoration: none;
+}
+
+.year-chips a:hover {
+	border-color: var(--color-secondary);
+	color: var(--color-primary);
+}
+
+.year-chips a:focus-visible,
+.year-pager a:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.year-chips a[aria-current] {
+	background: var(--color-secondary);
+	border-color: var(--color-secondary);
+	color: var(--color-base);
+}
+
+.year-chips__count {
+	opacity: 0.7;
+	font-size: 0.85em;
+}
+
+.year-heading {
+	margin: 0;
+	font-size: var(--size-large);
+	font-weight: 400;
+	line-height: 1.2;
+}
+
+.year-heading span {
+	margin-left: 0.5em;
+	font-size: var(--size-small);
+	color: var(--color-primary);
+}
+
+/* Previous / next year, and page numbers within a long year. */
+.year-pager {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-20);
+	padding-top: var(--space-40);
+	border-top: 1px solid var(--color-tertiary);
+	font-size: var(--size-small);
+}
+
+.year-pager a {
+	color: var(--color-secondary);
+}
+
+.year-pager__newer {
+	margin-left: auto;
+	text-align: right;
+}
+
+.year-pager--pages {
+	justify-content: center;
+	border-top: 0;
+	padding-top: 0;
+}
+
+.year-pager--pages a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+	border: 1px solid var(--color-tertiary);
+	text-decoration: none;
+}
+
+.year-pager--pages a[aria-current] {
+	background: var(--color-secondary);
+	border-color: var(--color-secondary);
+	color: var(--color-base);
+}
+
+/* Timeline: a thin line with a dot at each review. */
+/* `.entry ol` (specificity 0,1,1) adds a left indent, so these selectors go through `.entry` too. */
+.entry .timeline,
+.entry .tl-entries {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.entry .timeline {
+	margin-top: var(--space-40);
+	margin-left: 0.4rem;
+	padding-left: var(--space-40);
+	border-left: 2px solid var(--color-tertiary);
+}
+
+.tl-month + .tl-month {
+	margin-top: var(--space-20);
+}
+
+.tl-month__name {
+	position: relative;
+	margin: 0 0 0.25rem;
+	font-size: var(--size-small);
+	font-weight: 400;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--color-primary);
+}
+
+/* A larger, hollow marker for each month. */
+.tl-month__name::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: calc(-1 * var(--space-40) - 7px);
+	width: 12px;
+	height: 12px;
+	margin-top: -6px;
+	box-sizing: border-box;
+	border: 2px solid var(--color-secondary);
+	border-radius: 50%;
+	background: var(--color-base);
+}
+
+.tl-entry {
+	position: relative;
+	display: flex;
+	gap: var(--space-20);
+	align-items: flex-start;
+	padding: 0.55rem 0;
+}
+
+.tl-entry::before {
+	content: "";
+	position: absolute;
+	top: calc(0.55rem + 0.5em);
+	left: calc(-1 * var(--space-40) - 5px);
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--color-secondary);
+}
+
+.tl-entry__cover {
+	flex: 0 0 auto;
+}
+
+.tl-entry__cover .book__cover {
+	width: 56px;
+}
+
+.tl-entry__cover .book__cover img {
+	border-width: 4px;
+}
+
+.tl-entry__body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.tl-entry time {
+	display: block;
+	font-size: var(--size-small);
+	color: var(--color-primary);
+	line-height: 1.2;
+}
+
+.tl-entry__title {
+	margin: 0.2em 0 0;
+	font-size: var(--size-medium);
+	font-weight: 400;
+	line-height: 1.25;
+}
+
+.tl-entry__title a {
+	color: var(--color-contrast);
+	text-decoration: none;
+}
+
+.tl-entry__title a:hover,
+.tl-entry__title a:focus-visible {
+	color: var(--color-secondary);
+	text-decoration: underline;
+}
+
+.tl-entry .review-author,
+.tl-entry .review-rating {
+	margin: 0;
+}
+
+.tl-entry .review-author {
+	margin-top: 0.15em;
+	font-size: var(--size-small);
+}
+
+.tl-entry .review-rating {
+	margin-top: 0.35em;
+	font-size: 1rem;
+}
+
+.entry > .year-heading {
+	margin-top: var(--space-40);
+}

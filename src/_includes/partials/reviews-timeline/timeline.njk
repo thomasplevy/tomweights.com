@@ -1,0 +1,13 @@
+{# Months within one year, as a vertical timeline. Expects `year` ({ year, count, months }). #}
+<ol class="timeline">
+	{% for month in year.months %}
+	<li class="tl-month">
+		<h3 class="tl-month__name">{{ month.name }}</h3>
+		<ol class="tl-entries">
+			{% for review in month.reviews %}
+			{% include "partials/reviews-timeline/row-timeline.njk" %}
+			{% endfor %}
+		</ol>
+	</li>
+	{% endfor %}
+</ol>

@@ -18,6 +18,7 @@ import {
 	readExisting,
 	renderReview,
 	slugify,
+	reviewSlug,
 	sync,
 	yamlScalar,
 } from "./sync-bookorbit-reviews.mjs";
@@ -104,6 +105,12 @@ test("helpers", () => {
 	assert.equal(yamlScalar("No Finish Date: A Test"), '"No Finish Date: A Test"');
 	assert.equal(yamlScalar("1984"), '"1984"');
 	assert.equal(yamlScalar("Yes"), '"Yes"');
+	// Year, "page" and "feed" are addresses of the reviews list pages, so those titles get a suffix.
+	assert.equal(reviewSlug("1984"), "1984-book");
+	assert.equal(reviewSlug("Page"), "page-book");
+	assert.equal(reviewSlug("Feed"), "feed-book");
+	assert.equal(reviewSlug("Rendezvous with Rama"), "rendezvous-with-rama");
+	assert.equal(reviewSlug("2001: A Space Odyssey"), "2001-a-space-odyssey");
 });
 
 test("renderReview matches the shape of the existing review files", () => {
