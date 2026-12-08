@@ -1,56 +1,6 @@
-/* Styles for the /reviews/mockups/ previews only. Uses the site's variables from style.css. */
+/* The reviews timeline and its year chips. Uses the site's variables from style.css. */
 
-.mockup-note {
-	margin: 0;
-	padding: 0.6em 0.9em;
-	border: 1px dashed var(--color-secondary);
-	font-size: var(--size-small);
-	color: var(--color-primary);
-}
-
-.mockup-note a {
-	color: var(--color-primary);
-}
-
-.mockup-years {
-	font-size: var(--size-small);
-	color: var(--color-primary);
-}
-
-.mockup-index {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-
-.mockup-index li + li {
-	margin-top: var(--space-40);
-	padding-top: var(--space-40);
-	border-top: 1px solid var(--color-tertiary);
-}
-
-.mockup-index h2 {
-	margin: 0;
-	font-size: var(--size-large);
-	font-weight: 400;
-}
-
-.mockup-index h2 a {
-	color: var(--color-contrast);
-	text-decoration: none;
-}
-
-.mockup-index h2 a:hover,
-.mockup-index h2 a:focus-visible {
-	color: var(--color-secondary);
-	text-decoration: underline;
-}
-
-.mockup-index p {
-	margin: var(--space-20) 0 0;
-}
-
-/* Year chips: navigation (A, C) or a filter (B). */
+/* Year chips: links between the year pages. */
 .year-chips ul {
 	display: flex;
 	flex-wrap: wrap;
@@ -150,14 +100,6 @@
 }
 
 /* Timeline: a thin line with a dot at each review. */
-.tl-years > * + * {
-	margin-top: var(--space-60);
-}
-
-.tl-year[hidden] {
-	display: none;
-}
-
 /* `.entry ol` (specificity 0,1,1) adds a left indent, so these selectors go through `.entry` too. */
 .entry .timeline,
 .entry .tl-entries {
@@ -278,8 +220,6 @@
 	font-size: 1rem;
 }
 
-.entry > .year-chips,
-.entry > .year-heading,
-.entry > .review-list {
+.entry > .year-heading {
 	margin-top: var(--space-40);
 }

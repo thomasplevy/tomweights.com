@@ -1,0 +1,28 @@
+{# One year of reviews, or one slice of a long year. Expects `pg`. #}
+<nav class="year-chips" aria-label="Reviews by year">
+	<ul>
+		{% for y in pg.years %}
+		<li><a href="{{ y.href }}"{% if y.year == pg.year %} aria-current="page"{% endif %}>{{ y.year }} <span class="year-chips__count">{{ y.count }}</span></a></li>
+		{% endfor %}
+	</ul>
+</nav>
+
+<h2 class="year-heading">{{ pg.year }} <span>{{ pg.count }} review{% if pg.count != 1 %}s{% endif %}{% if pg.pages > 1 %} &middot; page {{ pg.page }} of {{ pg.pages }}{% endif %}</span></h2>
+
+{% set year = { year: pg.year, months: (pg.reviews | groupReviews)[0].months } %}
+{% include "partials/reviews-timeline/timeline.njk" %}
+
+{% if pg.pages > 1 %}
+<nav class="year-pager year-pager--pages" aria-label="{{ pg.year }} pages">
+	{% for href in pg.pageLinks %}
+	<a href="{{ href }}"{% if loop.index == pg.page %} aria-current="page"{% endif %} aria-label="{{ pg.year }}, page {{ loop.index }}">{{ loop.index }}</a>
+	{% endfor %}
+</nav>
+{% endif %}
+
+{% if pg.olderYear or pg.newerYear %}
+<nav class="year-pager" aria-label="Other years">
+	{% if pg.olderYear %}<a class="year-pager__older" href="{{ pg.olderYear.href }}" rel="prev"><span aria-hidden="true">&larr;</span> {{ pg.olderYear.year }}</a>{% endif %}
+	{% if pg.newerYear %}<a class="year-pager__newer" href="{{ pg.newerYear.href }}" rel="next">{{ pg.newerYear.year }} <span aria-hidden="true">&rarr;</span></a>{% endif %}
+</nav>
+{% endif %}

@@ -1,0 +1,15 @@
+---
+layout: layouts/reviews-list.njk
+pagination:
+  data: collections.reviewYearListPages
+  size: 1
+  alias: pg
+permalink: "/reviews/{{ pg.path }}"
+feedKind: reviews
+# These pages aren't in collections.all after the first one, so sitemap.njk lists every year page from reviewYearPages instead.
+excludeFromSitemap: true
+eleventyComputed:
+  title: "Reviews {{ pg.year }}{% if pg.page > 1 %}, page {{ pg.page }}{% endif %}"
+  description: "Book reviews from {{ pg.year }}, with a star rating and the day I finished each one."
+---
+{% include "partials/reviews-timeline/year-page.njk" %}

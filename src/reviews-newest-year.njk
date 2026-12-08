@@ -1,0 +1,21 @@
+---
+pagination:
+  data: collections.reviewNewestYear
+  size: 1
+  alias: pg
+permalink: "/reviews/{{ pg.year }}/"
+eleventyExcludeFromCollections: true
+---
+<!DOCTYPE html>
+<html lang="{{ site.language }}">
+<head>
+	<meta charset="UTF-8">
+	<title>Reviews – {{ site.name }}</title>
+	<meta name="robots" content="noindex">
+	<link rel="canonical" href="{{ site.url }}/reviews/">
+	<meta http-equiv="refresh" content="0; url=/reviews/">
+</head>
+<body>
+	<p>The newest year of reviews is at <a href="/reviews/">/reviews/</a>.</p>
+</body>
+</html>

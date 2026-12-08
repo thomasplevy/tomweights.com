@@ -1,11 +1,11 @@
 {# A timeline entry: a dot on the line, a small cover, then title, author, stars and the day. Expects `review`. #}
 <li class="tl-entry">
 	{% set coverClass = "tl-entry__cover" %}{% set coverSize = 56 %}
-	{% include "partials/reviews-mockups/cover.njk" %}
+	{% include "partials/reviews-timeline/cover.njk" %}
 	<div class="tl-entry__body">
 		<time datetime="{{ review.date | htmlDate }}">{{ review.date | monthDay }}</time>
 		<h4 class="tl-entry__title"><a href="{{ review.url }}">{{ review.data.title }}</a></h4>
 		<p class="review-author">by {{ review.data.author }}</p>
-		{% include "partials/reviews-mockups/stars.njk" %}
+		{% include "partials/reviews-timeline/stars.njk" %}
 	</div>
 </li>

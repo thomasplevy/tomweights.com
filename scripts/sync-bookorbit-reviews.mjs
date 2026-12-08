@@ -45,6 +45,13 @@ export function slugify(text) {
 		.replace(/-+$/g, "");
 }
 
+// File name for a review. /reviews/<year>/, /reviews/page/ and /reviews/feed/ are list pages, so a book called
+// "1984" is saved as 1984-book.md. Its title still counts as taken, because readExisting slugifies the title too.
+export function reviewSlug(title) {
+	const slug = slugify(title);
+	return /^\d{4}$/.test(slug) || slug === "page" || slug === "feed" ? `${slug}-book` : slug;
+}
+
 export function isbn10to13(isbn10) {
 	const core = `978${String(isbn10).slice(0, 9)}`;
 	let total = 0;
@@ -253,7 +260,7 @@ export async function sync({ client, reviewsDir, ignoreFile, timeZone = DEFAULT_
 		const isbn = cleanIsbn(detail.isbn13) || cleanIsbn(detail.isbn10);
 		if (!isbn) warnings.push("No ISBN in BookOrbit, so there is no cover or Bookshop link.");
 
-		const slug = slugify(title);
+		const slug = reviewSlug(title);
 		if (!slug) {
 			report.skipped.incomplete.push(`${title}: could not make a file name`);
 			continue;
