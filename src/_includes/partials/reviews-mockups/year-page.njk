@@ -1,0 +1,37 @@
+{# One year (or one slice of a long year). Expects `pg` and `variant` ("a" or "c"). #}
+{% set base = "/reviews/mockups/" + variant + "/" %}
+<nav class="year-chips" aria-label="Reviews by year">
+	<ul>
+		{% for y in pg.years %}
+		<li><a href="{{ base }}{{ y.year }}/"{% if y.year == pg.year %} aria-current="page"{% endif %}>{{ y.year }} <span class="year-chips__count">{{ y.count }}</span></a></li>
+		{% endfor %}
+	</ul>
+</nav>
+
+<h2 class="year-heading">{{ pg.year }} <span>{{ pg.count }} review{% if pg.count != 1 %}s{% endif %}{% if pg.pages > 1 %} &middot; page {{ pg.page }} of {{ pg.pages }}{% endif %}</span></h2>
+
+{% if variant == "a" %}
+<ul class="post-list review-list">
+	{% for review in pg.reviews %}
+	{% include "partials/reviews-mockups/row-list.njk" %}
+	{% endfor %}
+</ul>
+{% else %}
+{% set year = { year: pg.year, months: (pg.reviews | groupReviews)[0].months } %}
+{% include "partials/reviews-mockups/timeline.njk" %}
+{% endif %}
+
+{% if pg.pages > 1 %}
+<nav class="year-pager year-pager--pages" aria-label="{{ pg.year }} pages">
+	{% for path in pg.pagePaths %}
+	<a href="{{ base }}{{ path }}"{% if loop.index == pg.page %} aria-current="page"{% endif %} aria-label="{{ pg.year }}, page {{ loop.index }}">{{ loop.index }}</a>
+	{% endfor %}
+</nav>
+{% endif %}
+
+{% if pg.olderYear or pg.newerYear %}
+<nav class="year-pager" aria-label="Other years">
+	{% if pg.olderYear %}<a class="year-pager__older" href="{{ base }}{{ pg.olderYear }}/" rel="prev"><span aria-hidden="true">&larr;</span> {{ pg.olderYear }}</a>{% endif %}
+	{% if pg.newerYear %}<a class="year-pager__newer" href="{{ base }}{{ pg.newerYear }}/" rel="next">{{ pg.newerYear }} <span aria-hidden="true">&rarr;</span></a>{% endif %}
+</nav>
+{% endif %}

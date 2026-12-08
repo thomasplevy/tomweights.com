@@ -1,0 +1,10 @@
+{% if review.data.coverImage %}
+<a href="{{ review.url }}" class="{{ coverClass }}" tabindex="-1" aria-hidden="true">
+	<figure class="book__cover">
+		<picture>
+			{% if review.data.coverImage.thumb.webpSrcset %}<source type="image/webp" srcset="{{ review.data.coverImage.thumb.webpSrcset }}" sizes="{{ coverSize }}px">{% endif %}
+			<img src="{{ review.data.coverImage.thumb.src }}"{% if review.data.coverImage.thumb.srcset %} srcset="{{ review.data.coverImage.thumb.srcset }}" sizes="{{ coverSize }}px"{% endif %} width="{{ review.data.coverImage.thumb.width }}" height="{{ review.data.coverImage.thumb.height }}" alt="" loading="lazy">
+		</picture>
+	</figure>
+</a>
+{% endif %}

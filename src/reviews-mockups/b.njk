@@ -1,0 +1,26 @@
+---
+permalink: /reviews/mockups/b/
+title: Reviews mockup B
+mockup: B
+mockupName: Timeline with year filters
+---
+{% set total = collections.reviews | length %}
+<nav class="year-chips" aria-label="Filter reviews by year" data-year-filter>
+	<ul>
+		<li><a href="#timeline" data-year="all">All <span class="year-chips__count">{{ total }}</span></a></li>
+		{% for y in collections.reviewYears %}
+		<li><a href="#year-{{ y.year }}" data-year="{{ y.year }}">{{ y.year }} <span class="year-chips__count">{{ y.count }}</span></a></li>
+		{% endfor %}
+	</ul>
+</nav>
+<p class="visually-hidden" role="status" aria-live="polite" data-filter-status></p>
+
+<div id="timeline" class="tl-years">
+	{% for year in collections.reviews | groupReviews %}
+	<section class="tl-year" id="year-{{ year.year }}" data-year-section="{{ year.year }}" aria-labelledby="year-{{ year.year }}-heading">
+		<h2 class="year-heading" id="year-{{ year.year }}-heading">{{ year.year }} <span>{{ year.count }} review{% if year.count != 1 %}s{% endif %}</span></h2>
+		{% include "partials/reviews-mockups/timeline.njk" %}
+	</section>
+	{% endfor %}
+</div>
+<script src="/assets/js/reviews-mockup-filter.js" defer></script>

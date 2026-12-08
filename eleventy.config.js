@@ -85,6 +85,7 @@ module.exports = function (eleventyConfig) {
 
 	require("./lib/reviews.js")(eleventyConfig);
 	require("./lib/covers.js")(eleventyConfig);
+	require("./lib/reviews-mockups.js")(eleventyConfig);
 
 	eleventyConfig.setServerOptions({
 		port: 8888,

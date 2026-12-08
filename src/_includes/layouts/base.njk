@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="robots" content="max-image-preview:large">
+	<meta name="robots" content="{% if noindex %}noindex, nofollow, {% endif %}max-image-preview:large">
 	<title>{% if title and title != site.name %}{{ title }} – {{ site.name }}{% else %}{{ site.name }} – {{ site.tagline }}{% endif %}</title>
 	<meta name="description" content="{{ description or site.description }}">
 	<link rel="canonical" href="{{ site.url }}{{ page.url }}">
