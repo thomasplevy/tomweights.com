@@ -1,6 +1,6 @@
 ---
 title: Delta of Venus
-author: "Nin, Anais"
+author: Anaïs Nin
 date: 2025-04-20
 rating: 2
 isbn: "9780156029032"

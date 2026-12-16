@@ -1,6 +1,6 @@
 ---
 title: Pines
-author: "Crouch, Blake"
+author: Blake Crouch
 date: 2025-06-13
 rating: 2
 isbn: "9781612183954"
