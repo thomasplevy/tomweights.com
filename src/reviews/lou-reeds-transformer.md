@@ -5,4 +5,4 @@ date: 2025-12-26
 rating: 4
 isbn: "9781501323058"
 ---
-Lou Reed was was influential but mostly also he was a dick.
+Lou Reed was influential but mostly also he was a dick.
