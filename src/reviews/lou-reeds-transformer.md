@@ -1,0 +1,8 @@
+---
+title: "Lou Reed's Transformer"
+author: Ezra Furman
+date: 2025-12-26
+rating: 4
+isbn: "9781501323058"
+---
+Lou Reed was influential but mostly also he was a dick.
