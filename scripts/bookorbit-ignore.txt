@@ -5,3 +5,17 @@
 # a different ISBN (print edition, for the cover and Bookshop link).
 9781250166609 # Edgedancer, Tor ebook (site uses the 2017 Tor hardcover, 9781250166548)
 9781399601344 # Wind and Truth, Gollancz ebook (site uses the Tor hardcover, 9781250319180)
+
+# Reviews already on the site under a different title. BookOrbit moved servers and these came
+# back as new books, with no ISBN and a different title than the live review.
+Skyward (The Skyward Series)                # live: Skyward (/reviews/skyward/)
+Rendezvous with Rama by Arthur C Clarke     # live: Rendezvous with Rama
+earthsea-01-a-wizard-of-earthsea            # BookOrbit title "Earthsea #01 - A Wizard of Earthsea"; live: A Wizard of Earthsea. Kept as a slug because "#" starts a comment here.
+the-quiet-damage-qanon-and-the-destruction-of-the-american-jesselyn-cook-2024-f4  # BookOrbit title is the file name "The Quiet Damage_ QAnon ... Anna's Archive"; live: The Quiet Damage
+
+# Ebook ISBNs BookOrbit may still have for reviews that use the print edition (for the cover and
+# Bookshop link).
+9798834344049 # Transference, ebook (site uses the 2024 paperback, 9798990917002)
+9781501323072 # Lou Reed's Transformer, ebook (site uses the paperback, 9781501323058)
+9781441136152 # The Velvet Underground and Nico, ebook (site uses the Continuum paperback, 9780826415509)
+9781501378027 # The National's Boxer, ebook (site uses the paperback, 9781501378010)
