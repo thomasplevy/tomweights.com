@@ -15,6 +15,10 @@
 //
 // Reviews that already exist in src/reviews/ are skipped, matched by ISBN (isbn or bookshopIsbn
 // in the front matter) or by slug. Anything listed in scripts/bookorbit-ignore.txt is skipped too.
+//
+// One exception: a review that was added without an ISBN (BookOrbit had none at the time) gets the
+// ISBN filled in when BookOrbit has one on a later run. Only the `isbn` line is added; the rest of
+// the file stays as it is, and a review that already has an ISBN is never changed.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -138,6 +142,75 @@ export function readExisting(reviewsDir, ignoreFile) {
 	return { slugs, isbns };
 }
 
+// ---------- filling in a missing ISBN ----------
+
+// The review files, by file name and by title, with whether each one has an ISBN.
+export function readReviewFiles(reviewsDir) {
+	const files = [];
+	const bySlug = new Map();
+	if (!fs.existsSync(reviewsDir)) return { files, bySlug };
+	for (const name of fs.readdirSync(reviewsDir).sort()) {
+		if (!name.endsWith(".md")) continue;
+		const file = path.join(reviewsDir, name);
+		const raw = fs.readFileSync(file, "utf8");
+		const block = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+		const entry = { file, name, raw, hasIsbn: false, isbns: new Set() };
+		const slugs = [name.replace(/\.md$/, "")];
+		if (block) {
+			for (const line of block[1].split(/\r?\n/)) {
+				const m = line.match(/^(title|isbn|bookshopIsbn):\s*(?:"([^"]*)"|'([^']*)'|(.*?))\s*$/);
+				if (!m) continue;
+				const value = m[2] ?? m[3] ?? m[4] ?? "";
+				if (m[1] === "title") slugs.push(slugify(value));
+				else if (cleanIsbn(value)) {
+					entry.isbns.add(cleanIsbn(value));
+					if (m[1] === "isbn") entry.hasIsbn = true;
+				}
+			}
+		}
+		files.push(entry);
+		for (const slug of slugs) if (slug && !bySlug.has(slug)) bySlug.set(slug, entry);
+	}
+	return { files, bySlug };
+}
+
+// The ignore list, kept apart from the reviews so an ignored book is never filled in.
+export function readIgnore(ignoreFile) {
+	const slugs = new Set();
+	const isbns = new Set();
+	if (ignoreFile && fs.existsSync(ignoreFile)) {
+		for (const line of fs.readFileSync(ignoreFile, "utf8").split("\n")) {
+			const entry = line.replace(/#.*/, "").trim();
+			if (!entry) continue;
+			if (cleanIsbn(entry)) isbns.add(cleanIsbn(entry));
+			else slugs.add(slugify(entry));
+		}
+	}
+	return { slugs, isbns };
+}
+
+// Add `isbn: "<isbn>"` as the last line of the front matter. Everything else in the file,
+// including line endings, stays byte for byte the same. Returns null if there is no front matter.
+export function withIsbn(raw, isbn) {
+	const open = raw.match(/^---(\r?\n)/);
+	if (!open) return null;
+	const nl = open[1];
+	const close = raw.indexOf(`${nl}---`, open[0].length - nl.length);
+	if (close < 0) return null;
+	const at = close + nl.length;
+	return `${raw.slice(0, at)}isbn: "${isbn}"${nl}${raw.slice(at)}`;
+}
+
+function frontMatterValue(raw, key) {
+	const block = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+	if (!block) return "";
+	for (const line of block[1].split(/\r?\n/)) {
+		const m = line.match(new RegExp(`^${key}:\\s*(?:"([^"]*)"|'([^']*)'|(.*?))\\s*$`));
+		if (m) return m[2] ?? m[3] ?? m[4] ?? "";
+	}
+	return "";
+}
+
 // ---------- BookOrbit client ----------
 
 export class BookOrbitClient {
@@ -219,15 +292,52 @@ export class BookOrbitClient {
 
 export async function sync({ client, reviewsDir, ignoreFile, timeZone = DEFAULT_TIME_ZONE, dryRun = false, log = console.log }) {
 	const existing = readExisting(reviewsDir, ignoreFile);
-	const report = { added: [], skipped: { existing: 0, noReview: 0, incomplete: [] } };
+	const reviewFiles = readReviewFiles(reviewsDir);
+	const ignored = readIgnore(ignoreFile);
+	const report = { added: [], updated: [], skipped: { existing: 0, noReview: 0, incomplete: [] } };
 	const cards = await client.listRatedBooks();
 	log(`BookOrbit: ${cards.length} rated book(s).`);
+
+	// A book that is already a review, matched by its title or file name, whose review has no ISBN.
+	async function backfill(card, cardIsbn, cardSlug) {
+		const target = reviewFiles.bySlug.get(cardSlug) || reviewFiles.bySlug.get(reviewSlug(card.title));
+		if (!target || target.hasIsbn) return false;
+		if (ignored.slugs.has(cardSlug) || ignored.slugs.has(target.name.replace(/\.md$/, ""))) return false;
+		if (cardIsbn && ignored.isbns.has(cardIsbn)) return false;
+
+		let isbn = cardIsbn || cleanIsbn(card.isbn10);
+		let detail = null;
+		if (!isbn) {
+			detail = await client.getBook(card.id);
+			isbn = cleanIsbn(detail.isbn13) || cleanIsbn(detail.isbn10);
+		}
+		if (!isbn || ignored.isbns.has(isbn)) return false;
+		// An ISBN that another review already uses belongs to that review (often a different edition).
+		if (reviewFiles.files.some((f) => f !== target && f.isbns.has(isbn))) return false;
+		if (report.updated.some((u) => u.isbn === isbn)) return false;
+
+		const next = withIsbn(target.raw, isbn);
+		if (next === null) return false;
+		if (!dryRun) fs.writeFileSync(target.file, next);
+		target.raw = next;
+		target.hasIsbn = true;
+		target.isbns.add(isbn);
+		existing.isbns.add(isbn);
+		report.updated.push({
+			title: frontMatterValue(target.raw, "title") || String(card.title || ""),
+			author: frontMatterValue(target.raw, "author"),
+			isbn,
+			slug: target.name.replace(/\.md$/, ""),
+			file: path.relative(ROOT, target.file),
+		});
+		return true;
+	}
 
 	for (const card of cards) {
 		const cardIsbn = cleanIsbn(card.isbn13);
 		const cardSlug = slugify(card.title);
 		if ((cardIsbn && existing.isbns.has(cardIsbn)) || (cardSlug && existing.slugs.has(cardSlug))) {
-			report.skipped.existing += 1;
+			if (!(await backfill(card, cardIsbn, cardSlug))) report.skipped.existing += 1;
 			continue;
 		}
 
@@ -306,10 +416,16 @@ async function main() {
 		console.log(`  + ${r.title} by ${r.author} (${r.rating}/5, ${r.date}${r.isbn ? `, ${r.isbn}` : ""})`);
 		for (const w of r.warnings) console.log(`    ! ${w}`);
 	}
+	if (report.updated.length) console.log(`${args.dryRun ? "Would add" : "Added"} an ISBN to ${report.updated.length} review(s):`);
+	for (const r of report.updated) console.log(`  ~ ${r.title}: ${r.isbn} (${r.file})`);
 	for (const s of report.skipped.incomplete) console.log(`  - skipped ${s}`);
 
 	if (args.report) fs.writeFileSync(args.report, `${JSON.stringify(report, null, 2)}\n`);
-	if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `added=${args.dryRun ? 0 : report.added.length}\n`);
+	if (process.env.GITHUB_OUTPUT) {
+		const added = args.dryRun ? 0 : report.added.length;
+		const updated = args.dryRun ? 0 : report.updated.length;
+		fs.appendFileSync(process.env.GITHUB_OUTPUT, `added=${added}\nupdated=${updated}\nchanged=${added + updated}\n`);
+	}
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -2,7 +2,7 @@
 
 A GitHub Action reads my private reviews from [BookOrbit](https://github.com/bookorbit/bookorbit) once a day and opens one pull request with any that aren't on the site yet. I look them over and merge.
 
-- `sync-bookorbit-reviews.mjs` fetches the reviews and writes `src/reviews/<slug>.md` files.
+- `sync-bookorbit-reviews.mjs` fetches the reviews and writes `src/reviews/<slug>.md` files. It also fills in the ISBN of a review that was added without one, once BookOrbit has it.
 - `open-bookorbit-pr.mjs` commits the new files (reviews and covers) to the `bookorbit-sync` branch and opens or updates the pull request.
 - `bookorbit-ignore.txt` lists books to never add (one ISBN or title per line).
 - `.github/workflows/bookorbit-sync.yml` runs both daily at 14:17 UTC, and on demand from the Actions tab (with a dry-run option that only prints what it would add).
@@ -40,7 +40,11 @@ The `/api/v1/notebook/*` routes would be simpler, but BookOrbit refuses API keys
 | `isbn` | `isbn13`, or `isbn10` converted to ISBN-13. Left out if the book has neither, and flagged in the PR. |
 | body | the personal review text, as written |
 
-A book is skipped when its ISBN (`isbn` or `bookshopIsbn`) or its slug already matches a file in `src/reviews/`, or when it is in `bookorbit-ignore.txt`. Book titles become the file name: `The Left Hand of Darkness` is `the-left-hand-of-darkness.md`.
+A book is skipped when its ISBN (`isbn` or `bookshopIsbn`) or its slug already matches a file in `src/reviews/`, or when it is in `bookorbit-ignore.txt`.
+
+If a book is already a review but that review has no `isbn`, and BookOrbit now has an ISBN for it (on the list or in the book's details), the sync adds `isbn: "..."` to the end of the review's front matter. Nothing else in the file changes. A review that already has an ISBN is never changed, so an ISBN I picked by hand stays. Books and ISBNs in `bookorbit-ignore.txt` are left alone, and so is an ISBN that another review already uses. The build then fetches the cover for the new ISBN, and the PR lists which reviews got an ISBN and whether a cover was found. This works for reviews in the open sync PR and for reviews already on the site; in the second case the change goes into the sync PR.
+
+Book titles become the file name: `The Left Hand of Darkness` is `the-left-hand-of-darkness.md`.
 
 Covers aren't fetched by the sync. The workflow runs the site build on the new files, and the build fetches covers by ISBN the way it does for any review (Open Library, then the Bookshop/Ingram CDN), writing them to `src/assets/img/covers/`. Those files go into the PR too. A review without a cover still builds.
 

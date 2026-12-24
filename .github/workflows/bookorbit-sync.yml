@@ -1,7 +1,8 @@
 name: Sync BookOrbit reviews
 
 # Once a day, read my private reviews from BookOrbit and open (or update) a single pull request
-# with any that are not on the site yet. Nothing is merged or deployed from here; I review the PR.
+# with any that are not on the site yet. A review that was added without an ISBN gets it filled in
+# once BookOrbit has one, so its cover can be fetched. Nothing is merged or deployed from here; I review the PR.
 # See scripts/README.md for how it works and what it needs.
 
 on:
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Only list what would be added; don't open a pull request"
+        description: "Only list what would be added or updated; don't open a pull request"
         type: boolean
         default: false
 
@@ -67,14 +68,14 @@ jobs:
         run: node scripts/sync-bookorbit-reviews.mjs --report "$RUNNER_TEMP/bookorbit-report.json" $DRY_RUN
 
       - name: Setup Node
-        if: steps.sync.outputs.added != '0'
+        if: steps.sync.outputs.changed != '0'
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
       - name: Install
-        if: steps.sync.outputs.added != '0'
+        if: steps.sync.outputs.changed != '0'
         run: |
           npm ci
           sudo apt-get install -y --no-install-recommends python3-pil
@@ -82,11 +83,11 @@ jobs:
       # The build checks the new files (a bad rating or ISBN fails it) and fetches their covers into
       # src/assets/img/covers/, which then go into the PR with the reviews.
       - name: Build
-        if: steps.sync.outputs.added != '0'
+        if: steps.sync.outputs.changed != '0'
         run: npm run build
 
       - name: Open or update the pull request
-        if: steps.sync.outputs.added != '0'
+        if: steps.sync.outputs.changed != '0'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BASE_BRANCH: ${{ github.event.repository.default_branch }}
