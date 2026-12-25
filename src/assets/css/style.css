@@ -382,6 +382,27 @@ h4 {
 	color: var(--color-primary);
 }
 
+/* A quiet note on posts an AI assistant drafted in my voice. */
+.ai-note {
+	padding: 0.75em 1em;
+	border-left: 3px solid var(--color-secondary);
+	background-color: var(--color-tertiary);
+	font-size: var(--size-small);
+	line-height: 1.6;
+}
+
+.ai-note p {
+	margin: 0;
+}
+
+.ai-note__label {
+	margin-bottom: 0.15em;
+	color: var(--color-primary);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
 .entry-nav {
 	display: flex;
 	justify-content: space-between;
