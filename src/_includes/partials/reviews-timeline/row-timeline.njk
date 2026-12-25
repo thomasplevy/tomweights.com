@@ -1,5 +1,5 @@
 {# A timeline entry: a dot on the line, a small cover, then title, author, stars and the day. Expects `review`. #}
-<li class="tl-entry">
+<li class="tl-entry" data-rating="{{ review.data.rating }}">
 	{% set coverClass = "tl-entry__cover" %}{% set coverSize = 56 %}
 	{% include "partials/reviews-timeline/cover.njk" %}
 	<div class="tl-entry__body">

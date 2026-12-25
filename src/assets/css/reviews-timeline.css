@@ -1,48 +1,152 @@
 /* The reviews timeline and its year chips. Uses the site's variables from style.css. */
 
-/* Year chips: links between the year pages. */
-.year-chips ul {
+/* Filter bar: the Year and Rating dropdowns, where the year chips used to be. */
+.reviews-filters {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
-	list-style: none;
-	margin: 0;
-	padding: 0;
+	gap: 0.5rem 0.75rem;
 }
 
-.year-chips a {
+.dropdown {
+	position: relative;
+}
+
+/* The rating filter needs JavaScript, so it only shows once the script has run. */
+.dropdown--rating {
+	display: none;
+}
+
+.reviews-filters.is-ready .dropdown--rating {
+	display: block;
+}
+
+.dropdown__button {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.5em;
 	min-height: 2.75rem;
 	padding: 0 0.9em;
 	border: 1px solid var(--color-tertiary);
-	border-radius: 999px;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--color-contrast);
+	font-size: var(--size-small);
+	line-height: 1.2;
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+
+.dropdown__button::-webkit-details-marker {
+	display: none;
+}
+
+.dropdown__button:hover,
+.dropdown[open] > .dropdown__button {
+	border-color: var(--color-secondary);
+}
+
+.dropdown__button:focus-visible,
+.dropdown__option:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.dropdown__name {
+	color: var(--color-primary);
+}
+
+.dropdown__value {
+	color: var(--color-contrast);
+}
+
+.dropdown.is-filtered > .dropdown__button {
+	border-color: var(--color-secondary);
+	background: rgba(118, 163, 76, 0.14);
+}
+
+.dropdown__chevron {
+	margin-left: 0.15em;
+	color: var(--color-secondary);
+	transition: transform 0.15s ease;
+}
+
+.dropdown[open] > .dropdown__button .dropdown__chevron {
+	transform: rotate(180deg);
+}
+
+.dropdown__menu {
+	position: absolute;
+	z-index: 20;
+	top: calc(100% + 4px);
+	left: 0;
+	min-width: 100%;
+	max-height: min(60vh, 24rem);
+	overflow-y: auto;
+	margin: 0;
+	padding: 0.3rem 0;
+	list-style: none;
+	border: 1px solid var(--color-secondary);
+	border-radius: 4px;
+	background: #1b1d1a;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+	white-space: nowrap;
+}
+
+/* `.entry ul` adds a left indent, so this goes through `.entry` too. */
+.entry .dropdown__menu {
+	padding-left: 0;
+}
+
+.dropdown--rating .dropdown__menu {
+	left: auto;
+	right: 0;
+}
+
+.dropdown__option {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+	min-height: 2.5rem;
+	padding: 0 0.9em 0 0.5em;
 	color: var(--color-contrast);
 	font-size: var(--size-small);
 	text-decoration: none;
 }
 
-.year-chips a:hover {
-	border-color: var(--color-secondary);
+a.dropdown__option:hover,
+.dropdown__option.is-active {
+	background: rgba(118, 163, 76, 0.18);
+	color: var(--color-primary);
+	text-decoration: none;
+}
+
+.dropdown__option[aria-current] {
 	color: var(--color-primary);
 }
 
-.year-chips a:focus-visible,
-.year-pager a:focus-visible {
-	outline: 2px solid var(--color-primary);
-	outline-offset: 2px;
+.dropdown__check {
+	display: inline-block;
+	width: 1em;
+	color: var(--color-secondary);
+	text-align: center;
 }
 
-.year-chips a[aria-current] {
-	background: var(--color-secondary);
-	border-color: var(--color-secondary);
-	color: var(--color-base);
-}
-
-.year-chips__count {
+.dropdown__count {
 	opacity: 0.7;
-	font-size: 0.85em;
+	font-size: 0.9em;
+}
+
+.dropdown__option.is-disabled {
+	padding-left: calc(0.5em + 1em + 0.4em);
+	color: var(--color-contrast);
+	opacity: 0.4;
+	cursor: default;
+}
+
+.reviews-empty {
+	margin-top: var(--space-40);
+	color: var(--color-primary);
 }
 
 .year-heading {
@@ -222,4 +326,41 @@
 
 .entry > .year-heading {
 	margin-top: var(--space-40);
+}
+
+/* `hidden` must win over the display rules above (e.g. .tl-entry is display: flex). */
+.entry [hidden] {
+	display: none !important;
+}
+
+/* Phones: keep both dropdowns on one line. */
+@media (max-width: 30rem) {
+	.reviews-filters {
+		flex-wrap: nowrap;
+		gap: 0.5rem;
+	}
+
+	.dropdown {
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+
+	.dropdown__button {
+		display: flex;
+		gap: 0.4em;
+		padding: 0.35em 0.6em;
+	}
+
+	.dropdown__value {
+		flex: 1 1 auto;
+	}
+
+	.dropdown__chevron {
+		flex: 0 0 auto;
+		margin-left: auto;
+	}
+
+	.dropdown__menu {
+		min-width: max(100%, 9rem);
+	}
 }
