@@ -316,7 +316,7 @@ test("the sync CLI writes the files, the report, and the added= output", async (
 	assert.match(run.out, /Added 3 review\(s\); 3 already on the site, 1 rated without a review\./);
 	assert.match(run.out, /! No ISBN in BookOrbit/);
 	assert.match(run.out, /skipped No Author Listed/);
-	assert.equal(output.trim(), "added=3");
+	assert.equal(output.trim(), "added=3\nupdated=0\nchanged=3");
 	assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "report.json"), "utf8")).added.length, 3);
 	assert.ok(!run.out.includes(API_KEY), "the key is never printed");
 });
@@ -397,4 +397,138 @@ test("no new reviews means no GitHub calls", async () => {
 	g.server.close();
 	assert.equal(pr.code, 0, pr.out);
 	assert.equal(g.calls.length, 0);
+});
+
+// ---------- filling in a missing ISBN ----------
+
+const NO_ISBN_REVIEW = `---
+title: Oathbringer
+author: Brandon Sanderson
+date: 2022-04-29
+rating: 4
+---
+The rise and fall of Dalinar "Teh Stormwagon" Kholin,  who last claps dat ass.
+
+Second paragraph, with trailing spaces.   
+`;
+
+function fakeClient(books, calls = []) {
+	return {
+		calls,
+		async listRatedBooks() {
+			return books.map((b) => ({ id: b.id, title: b.title, isbn13: b.cardIsbn ?? null, isbn10: b.cardIsbn10 ?? null }));
+		},
+		async getBook(id) {
+			calls.push(id);
+			const b = books.find((x) => x.id === id);
+			return { id, title: b.title, isbn13: b.detailIsbn ?? null, isbn10: b.detailIsbn10 ?? null, authors: [{ name: "A" }], rating: 4, personalNote: "note" };
+		},
+	};
+}
+
+function backfillDir(files, ignore = "") {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bookorbit-backfill-"));
+	const reviews = path.join(dir, "reviews");
+	fs.mkdirSync(reviews);
+	for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(reviews, name), text);
+	const ignoreFile = path.join(dir, "ignore.txt");
+	fs.writeFileSync(ignoreFile, ignore);
+	return { reviews, ignoreFile };
+}
+
+test("backfill adds a missing ISBN and leaves the rest of the file exactly as it was", async () => {
+	const { reviews, ignoreFile } = backfillDir({ "oathbringer.md": NO_ISBN_REVIEW });
+	const report = await sync({ client: fakeClient([{ id: 1, title: "Oathbringer", cardIsbn: "978-0-7653-2637-9" }]), reviewsDir: reviews, ignoreFile, log: () => {} });
+	assert.equal(report.added.length, 0);
+	assert.deepEqual(report.updated.map((u) => [u.slug, u.isbn, u.title, u.author, u.file.endsWith("oathbringer.md")]), [["oathbringer", "9780765326379", "Oathbringer", "Brandon Sanderson", true]]);
+	const after = fs.readFileSync(path.join(reviews, "oathbringer.md"), "utf8");
+	assert.equal(after, NO_ISBN_REVIEW.replace("rating: 4\n---\n", 'rating: 4\nisbn: "9780765326379"\n---\n'));
+});
+
+test("backfill reads the ISBN from the detail record when the list card has none", async () => {
+	const { reviews, ignoreFile } = backfillDir({ "sapiens.md": NO_ISBN_REVIEW.replace("Oathbringer", "Sapiens") });
+	const calls = [];
+	const report = await sync({ client: fakeClient([{ id: 7, title: "Sapiens", detailIsbn10: "0062316095" }], calls), reviewsDir: reviews, ignoreFile, log: () => {} });
+	assert.deepEqual(calls, [7]);
+	assert.deepEqual(report.updated.map((u) => u.isbn), ["9780062316097"]);
+	assert.match(fs.readFileSync(path.join(reviews, "sapiens.md"), "utf8"), /\nisbn: "9780062316097"\n---\n/);
+});
+
+test("backfill never changes a review that already has an ISBN", async () => {
+	const withIsbn = NO_ISBN_REVIEW.replace("rating: 4\n", 'rating: 4\nisbn: "9781250319180"\n');
+	const { reviews, ignoreFile } = backfillDir({ "oathbringer.md": withIsbn });
+	const calls = [];
+	const report = await sync({ client: fakeClient([{ id: 1, title: "Oathbringer", cardIsbn: "9780765326379" }], calls), reviewsDir: reviews, ignoreFile, log: () => {} });
+	assert.equal(report.updated.length, 0);
+	assert.equal(report.skipped.existing, 1);
+	assert.equal(fs.readFileSync(path.join(reviews, "oathbringer.md"), "utf8"), withIsbn);
+	assert.deepEqual(calls, [], "no detail request for a review that has an ISBN");
+});
+
+test("backfill respects the ignore list, by title and by ISBN", async () => {
+	const sapiens = NO_ISBN_REVIEW.replace("Oathbringer", "Sapiens");
+	const { reviews, ignoreFile } = backfillDir({ "oathbringer.md": NO_ISBN_REVIEW, "sapiens.md": sapiens }, "Oathbringer # ignored title\n9780062316097 # ignored ISBN\n");
+	const report = await sync({
+		client: fakeClient([{ id: 1, title: "Oathbringer", cardIsbn: "9780765326379" }, { id: 2, title: "Sapiens", detailIsbn: "9780062316097" }]),
+		reviewsDir: reviews,
+		ignoreFile,
+		log: () => {},
+	});
+	assert.equal(report.updated.length, 0);
+	assert.equal(fs.readFileSync(path.join(reviews, "oathbringer.md"), "utf8"), NO_ISBN_REVIEW);
+	assert.equal(fs.readFileSync(path.join(reviews, "sapiens.md"), "utf8"), sapiens);
+});
+
+test("backfill skips an ISBN another review already uses", async () => {
+	const other = '---\ntitle: Other Book\nauthor: A\ndate: 2020-01-01\nrating: 3\nisbn: "9780765326379"\n---\nText.\n';
+	const { reviews, ignoreFile } = backfillDir({ "oathbringer.md": NO_ISBN_REVIEW, "other-book.md": other });
+	const report = await sync({ client: fakeClient([{ id: 1, title: "Oathbringer", cardIsbn: "9780765326379" }]), reviewsDir: reviews, ignoreFile, log: () => {} });
+	assert.equal(report.updated.length, 0);
+	assert.equal(fs.readFileSync(path.join(reviews, "oathbringer.md"), "utf8"), NO_ISBN_REVIEW);
+});
+
+test("backfill dry run reports the update and writes nothing", async () => {
+	const { reviews, ignoreFile } = backfillDir({ "oathbringer.md": NO_ISBN_REVIEW });
+	const report = await sync({ client: fakeClient([{ id: 1, title: "Oathbringer", cardIsbn: "9780765326379" }]), reviewsDir: reviews, ignoreFile, dryRun: true, log: () => {} });
+	assert.equal(report.updated.length, 1);
+	assert.equal(fs.readFileSync(path.join(reviews, "oathbringer.md"), "utf8"), NO_ISBN_REVIEW);
+});
+
+test("PR helpers describe ISBN backfills", async () => {
+	const { commitMessage, modifiedReviewsFromStatus, updatedLine } = await import("./open-bookorbit-pr.mjs");
+	const status = [" M src/reviews/oathbringer.md", " M src/reviews/notes.txt", "?? src/reviews/new-one.md", " M src/assets/css/style.css", ""].join("\0");
+	assert.deepEqual(modifiedReviewsFromStatus(status), ["src/reviews/oathbringer.md"]);
+	const upd = { title: "Oathbringer", author: "Brandon Sanderson", isbn: "9780765326379", file: "src/reviews/oathbringer.md", cover: true };
+	const add = { title: "A", author: "B", rating: 1, date: "2026-01-02", file: "src/reviews/a.md", warnings: [] };
+	assert.equal(updatedLine(upd), "- **Oathbringer** by Brandon Sanderson: added ISBN 9780765326379, cover found (`src/reviews/oathbringer.md`)");
+	assert.match(updatedLine({ ...upd, cover: false }), /no cover found/);
+	assert.equal(commitMessage({ added: [], updated: [upd] }).headline, "Add an ISBN to a review from BookOrbit");
+	assert.equal(commitMessage({ added: [add], updated: [upd, upd] }).headline, "Add a review and ISBNs to 2 reviews from BookOrbit");
+	assert.equal(commitMessage({ added: [add, add] }).headline, "Add 2 reviews from BookOrbit");
+	const only = appendToPrBody("Old body.", { added: [], updated: [upd] }, "2026-12-25");
+	assert.equal(only, "Old body.\n\n**ISBN added 2026-12-25**\n\n" + updatedLine(upd) + "\n");
+	const mixed = appendToPrBody("Old body.", { added: [add], updated: [upd] }, "2026-12-25");
+	assert.match(mixed, /\*\*Added 2026-12-25\*\*[\s\S]*\*\*ISBN added 2026-12-25\*\*/);
+	assert.match(newPrBody({ added: [], updated: [upd] }), /Reviews that had no ISBN now have the one from BookOrbit\./);
+});
+
+test("end to end: an ISBN filled in on the open PR's branch is committed with its cover", async () => {
+	const dir = makeRepo();
+	fs.writeFileSync(path.join(dir, "src/reviews/oathbringer.md"), NO_ISBN_REVIEW);
+	spawnSync("git", ["add", "."], { cwd: dir });
+	spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "review"], { cwd: dir });
+	fs.writeFileSync(path.join(dir, "src/reviews/oathbringer.md"), NO_ISBN_REVIEW.replace("rating: 4\n", 'rating: 4\nisbn: "9780765326379"\n'));
+	fs.writeFileSync(path.join(dir, "src/assets/img/covers/9780765326379.jpg"), "fake cover");
+	fs.writeFileSync(path.join(dir, "report.json"), JSON.stringify({ added: [], updated: [{ title: "Oathbringer", author: "Brandon Sanderson", isbn: "9780765326379", slug: "oathbringer", file: "src/reviews/oathbringer.md" }] }));
+	const g = await fakeGitHub({ openPr: { number: 5, html_url: "https://example.test/pull/5", body: "Existing body.", head: { sha: "prhead0sha" } } });
+	const pr = await runNode(path.join(dir, "scripts/open-bookorbit-pr.mjs"), { GITHUB_TOKEN: "ghs_fake", GITHUB_REPOSITORY: "o/r", GITHUB_API_URL: g.url, SYNC_REPORT: path.join(dir, "report.json") }, dir);
+	g.server.close();
+	assert.equal(pr.code, 0, pr.out);
+	const commit = g.calls.find((c) => c.method === "POST" && c.url === "/graphql").body.variables.input;
+	assert.equal(commit.message.headline, "Add an ISBN to a review from BookOrbit");
+	assert.deepEqual(commit.fileChanges.additions.map((f) => f.path).sort(), ["src/assets/img/covers/9780765326379.jpg", "src/reviews/oathbringer.md"]);
+	const patched = g.calls.find((c) => c.method === "PATCH" && c.url === "/repos/o/r/pulls/5").body.body;
+	assert.ok(patched.startsWith("Existing body."));
+	assert.match(patched, /\*\*ISBN added \d{4}-\d{2}-\d{2}\*\*/);
+	assert.match(patched, /added ISBN 9780765326379, cover found/);
 });

@@ -2,8 +2,9 @@
 // Commit the review files the sync just wrote and open (or update) one pull request for them.
 //
 // Runs inside the "Sync BookOrbit reviews" workflow, after sync-bookorbit-reviews.mjs and a build
-// (the build fetches covers into src/assets/img/covers). It only ever adds new files under
-// src/reviews/ and src/assets/img/covers/, and never touches trunk directly.
+// (the build fetches covers into src/assets/img/covers). It adds new files under src/reviews/ and
+// src/assets/img/covers/, and commits review files the sync changed to fill in a missing ISBN.
+// It never touches trunk directly.
 //
 // Commits go through GitHub's GraphQL createCommitOnBranch, not `git push`, so they are signed
 // by GitHub. With the workflow's GITHUB_TOKEN they show up as github-actions[bot].
@@ -34,6 +35,18 @@ export function newFilesFromStatus(porcelainZ) {
 	return files.sort();
 }
 
+// Review files that were changed in place (an ISBN filled in), which newFilesFromStatus leaves out.
+export function modifiedReviewsFromStatus(porcelainZ) {
+	const files = [];
+	for (const entry of porcelainZ.split("\0")) {
+		if (!entry) continue;
+		const code = entry.slice(0, 2);
+		const file = entry.slice(3);
+		if (code.includes("M") && file.startsWith("src/reviews/") && file.endsWith(".md")) files.push(file);
+	}
+	return files.sort();
+}
+
 export function reviewLine(r) {
 	const stars = `${r.rating} ${r.rating === 1 ? "star" : "stars"}`;
 	const lines = [`- **${r.title}** by ${r.author}: ${stars}, finished ${r.date} (\`${r.file}\`)`];
@@ -42,17 +55,62 @@ export function reviewLine(r) {
 }
 
 export function newPrBody(report) {
+	const added = report.added || [];
+	const updated = report.updated || [];
+	if (updated.length) {
+		const parts = [];
+		if (added.length) parts.push("New reviews from my BookOrbit library, picked up by the daily sync.", "", ...added.map(reviewLine), "");
+		parts.push("Reviews that had no ISBN now have the one from BookOrbit.", "", ...updated.map(updatedLine), "");
+		return [
+			...parts,
+			"Each is a markdown file in `src/reviews/`, with the cover in `src/assets/img/covers/` when one could be found. Edit or delete anything here before merging; reviews I merge are never added again, and a review I delete from this branch is only skipped if it is listed in `scripts/bookorbit-ignore.txt`.",
+		].join("\n");
+	}
 	return [
 		"New reviews from my BookOrbit library, picked up by the daily sync.",
 		"",
-		...report.added.map(reviewLine),
+		...added.map(reviewLine),
 		"",
 		"Each is a markdown file in `src/reviews/`, with the cover in `src/assets/img/covers/` when one could be found. Edit or delete anything here before merging; reviews I merge are never added again, and a review I delete from this branch is only skipped if it is listed in `scripts/bookorbit-ignore.txt`.",
 	].join("\n");
 }
 
+export function updatedLine(r) {
+	const cover = r.cover ? "cover found" : "no cover found";
+	return `- **${r.title}**${r.author ? ` by ${r.author}` : ""}: added ISBN ${r.isbn}, ${cover} (\`${r.file}\`)`;
+}
+
+function sections(report, today) {
+	const added = report.added || [];
+	const updated = report.updated || [];
+	const out = [];
+	if (added.length) out.push(`**Added ${today}**\n\n${added.map(reviewLine).join("\n")}`);
+	if (updated.length) out.push(`**ISBN added ${today}**\n\n${updated.map(updatedLine).join("\n")}`);
+	return out.join("\n\n");
+}
+
 export function appendToPrBody(body, report, today) {
-	return `${String(body || "").trimEnd()}\n\n**Added ${today}**\n\n${report.added.map(reviewLine).join("\n")}\n`;
+	// A report with only new reviews keeps the old layout.
+	if (!(report.updated || []).length) {
+		return `${String(body || "").trimEnd()}\n\n**Added ${today}**\n\n${(report.added || []).map(reviewLine).join("\n")}\n`;
+	}
+	return `${String(body || "").trimEnd()}\n\n${sections(report, today)}\n`;
+}
+
+export function commitMessage(report) {
+	const added = report.added || [];
+	const updated = report.updated || [];
+	const addPart = added.length === 1 ? "a review" : `${added.length} reviews`;
+	const isbnPart = updated.length === 1 ? "an ISBN to a review" : `ISBNs to ${updated.length} reviews`;
+	let headline;
+	if (added.length && updated.length) headline = `Add ${addPart} and ${isbnPart} from BookOrbit`;
+	else if (updated.length) headline = `Add ${isbnPart} from BookOrbit`;
+	else headline = `Add ${addPart} from BookOrbit`;
+	const lines = [
+		...added.map((r) => `- ${r.title} by ${r.author}`),
+		...updated.map((r) => `- ${r.title}: ISBN ${r.isbn}`),
+	];
+	return { headline, body: lines.join("\n") };
 }
 
 // ---------- GitHub ----------
@@ -101,14 +159,22 @@ async function main() {
 	const base = process.env.BASE_BRANCH || "trunk";
 	const branch = process.env.SYNC_BRANCH || "bookorbit-sync";
 	const report = JSON.parse(fs.readFileSync(process.env.SYNC_REPORT || "bookorbit-report.json", "utf8"));
-	if (!report.added?.length) {
+	const updated = report.updated || [];
+	if (!report.added?.length && !updated.length) {
 		console.log("No new reviews, so no pull request.");
 		return;
 	}
 
 	const status = execFileSync("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ...WATCHED], { encoding: "utf8" });
 	const files = newFilesFromStatus(status);
-	if (!files.length) throw new Error("The report lists new reviews but git sees no new files.");
+	// Only the review files the report says got an ISBN, so no other edit is committed by accident.
+	const updatedPaths = new Set(updated.map((r) => r.file));
+	const modified = modifiedReviewsFromStatus(status).filter((file) => updatedPaths.has(file));
+	if (report.added?.length && !files.length) throw new Error("The report lists new reviews but git sees no new files.");
+	if (updated.length && !modified.length) throw new Error("The report lists reviews with a new ISBN but git sees no changed review files.");
+
+	// Whether the build found a cover for each ISBN that was filled in.
+	for (const r of updated) r.cover = Boolean(r.isbn) && fs.existsSync(path.join("src/assets/img/covers", `${r.isbn}.jpg`));
 
 	const { rest, graphql } = makeApi(token, repo);
 	const owner = repo.split("/")[0];
@@ -128,19 +194,17 @@ async function main() {
 		console.log(`Branch ${branch} is at ${base} (${headSha.slice(0, 7)}).`);
 	}
 
-	const n = report.added.length;
-	const headline = `Add ${n === 1 ? "a review" : `${n} reviews`} from BookOrbit`;
 	const commit = await graphql(COMMIT_MUTATION, {
 		input: {
 			branch: { repositoryNameWithOwner: repo, branchName: branch },
 			expectedHeadOid: headSha,
-			message: { headline, body: report.added.map((r) => `- ${r.title} by ${r.author}`).join("\n") },
+			message: commitMessage(report),
 			fileChanges: {
-				additions: files.map((file) => ({ path: file, contents: fs.readFileSync(file).toString("base64") })),
+				additions: [...files, ...modified].map((file) => ({ path: file, contents: fs.readFileSync(file).toString("base64") })),
 			},
 		},
 	});
-	console.log(`Committed ${files.length} file(s): ${commit.createCommitOnBranch.commit.url}`);
+	console.log(`Committed ${files.length + modified.length} file(s): ${commit.createCommitOnBranch.commit.url}`);
 
 	const today = new Date().toISOString().slice(0, 10);
 	if (pr) {
