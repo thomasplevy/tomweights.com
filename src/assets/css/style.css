@@ -788,3 +788,54 @@ hr {
 	margin-bottom: 0.5em;
 }
 
+
+/* Breadcrumb trail above an individual review or blog post, in place of the section heading. */
+.breadcrumb {
+	width: min(640px, 90vw);
+	margin: 0 auto;
+	font-size: var(--size-small);
+	line-height: 1.4;
+}
+
+.breadcrumb__list {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.breadcrumb__sep {
+	margin: 0 0.5em;
+	color: var(--color-contrast);
+	opacity: 0.5;
+}
+
+.breadcrumb a {
+	color: var(--color-secondary);
+	text-decoration: none;
+}
+
+.breadcrumb a:hover,
+.breadcrumb a:focus-visible {
+	color: var(--color-primary);
+	text-decoration: underline;
+}
+
+.breadcrumb + .entry,
+.breadcrumb + .page-header {
+	margin-top: var(--space-20);
+}
+
+/* On a post the trail lines up with the title, which sits in the wider page header with its own left padding. */
+.breadcrumb:has(+ .page-header) {
+	width: min(50vw, calc(100% - 2 * var(--space-70)));
+	padding-left: var(--space-20);
+}
+
+@media (max-width: 700px) {
+	.breadcrumb:has(+ .page-header) {
+		width: calc(100% - 2 * var(--space-20));
+	}
+}

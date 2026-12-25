@@ -1,0 +1,8 @@
+{# Small trail above a review or post. Set crumbs to [{ label, href }] before including. #}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+	<ol class="breadcrumb__list">
+		{% for crumb in crumbs %}
+		<li class="breadcrumb__item">{% if not loop.first %}<span class="breadcrumb__sep" aria-hidden="true">&rsaquo;</span>{% endif %}<a href="{{ crumb.href }}">{{ crumb.label }}</a></li>
+		{% endfor %}
+	</ol>
+</nav>
