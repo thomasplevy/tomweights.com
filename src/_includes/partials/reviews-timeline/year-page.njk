@@ -1,24 +1,51 @@
 {# One year of reviews, or one slice of a long year. Expects `pg`. #}
-<nav class="year-chips" aria-label="Reviews by year">
-	<ul>
-		{% for y in pg.years %}
-		<li><a href="{{ y.href }}"{% if y.year == pg.year %} aria-current="page"{% endif %}>{{ y.year }} <span class="year-chips__count">{{ y.count }}</span></a></li>
+<div class="reviews-filters" data-reviews-filters data-year="{{ pg.year }}" data-count="{{ pg.count }}">
+	{% set dd = {
+		id: "year-filter",
+		name: "Year",
+		kind: "year",
+		current: { text: pg.year, count: pg.count },
+		options: []
+	} %}
+	{% for y in pg.years %}{% set dd = (dd.options.push({ text: y.year, count: y.count, href: y.href, selected: y.year == pg.year }), dd) %}{% endfor %}
+	{% include "partials/dropdown/dropdown.njk" %}
+
+	{% set dd = {
+		id: "rating-filter",
+		name: "Rating",
+		kind: "rating",
+		current: { text: "All ratings" },
+		options: [{ text: "All ratings", href: "?", selected: true, rating: 0 }]
+	} %}
+	{% for r in pg.ratingCounts %}{% set dd = (dd.options.push({ text: r.rating ~ (" star" if r.rating == 1 else " stars"), count: r.count, href: "?rating=" ~ r.rating, rating: r.rating, disabled: r.count == 0 }), dd) %}{% endfor %}
+	{% include "partials/dropdown/dropdown.njk" %}
+</div>
+
+<h2 class="year-heading" data-year-heading>{{ pg.year }} <span data-year-summary>{{ pg.count }} review{% if pg.count != 1 %}s{% endif %}{% if pg.pages > 1 %} &middot; page {{ pg.page }} of {{ pg.pages }}{% endif %}</span></h2>
+<p class="visually-hidden" aria-live="polite" data-filter-status></p>
+
+<div data-page-view>
+	{% set year = { year: pg.year, months: (pg.reviews | groupReviews)[0].months } %}
+	{% include "partials/reviews-timeline/timeline.njk" %}
+
+	{% if pg.pages > 1 %}
+	<nav class="year-pager year-pager--pages" aria-label="{{ pg.year }} pages">
+		{% for href in pg.pageLinks %}
+		<a href="{{ href }}"{% if loop.index == pg.page %} aria-current="page"{% endif %} aria-label="{{ pg.year }}, page {{ loop.index }}">{{ loop.index }}</a>
 		{% endfor %}
-	</ul>
-</nav>
-
-<h2 class="year-heading">{{ pg.year }} <span>{{ pg.count }} review{% if pg.count != 1 %}s{% endif %}{% if pg.pages > 1 %} &middot; page {{ pg.page }} of {{ pg.pages }}{% endif %}</span></h2>
-
-{% set year = { year: pg.year, months: (pg.reviews | groupReviews)[0].months } %}
-{% include "partials/reviews-timeline/timeline.njk" %}
+	</nav>
+	{% endif %}
+</div>
 
 {% if pg.pages > 1 %}
-<nav class="year-pager year-pager--pages" aria-label="{{ pg.year }} pages">
-	{% for href in pg.pageLinks %}
-	<a href="{{ href }}"{% if loop.index == pg.page %} aria-current="page"{% endif %} aria-label="{{ pg.year }}, page {{ loop.index }}">{{ loop.index }}</a>
-	{% endfor %}
-</nav>
+{# The whole year, used only while a rating filter is on, so the filter covers every page of the year. #}
+<div data-year-view hidden>
+	{% set year = { year: pg.year, months: (pg.yearReviews | groupReviews)[0].months } %}
+	{% include "partials/reviews-timeline/timeline.njk" %}
+</div>
 {% endif %}
+
+<p class="reviews-empty" data-filter-empty hidden></p>
 
 {% if pg.olderYear or pg.newerYear %}
 <nav class="year-pager" aria-label="Other years">
@@ -26,3 +53,5 @@
 	{% if pg.newerYear %}<a class="year-pager__newer" href="{{ pg.newerYear.href }}" rel="next">{{ pg.newerYear.year }} <span aria-hidden="true">&rarr;</span></a>{% endif %}
 </nav>
 {% endif %}
+
+<script src="/assets/js/reviews-filters.js" defer></script>

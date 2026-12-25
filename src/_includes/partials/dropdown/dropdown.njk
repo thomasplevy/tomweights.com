@@ -1,0 +1,28 @@
+{# A styled dropdown. Expects `dd`:
+     id       unique on the page
+     name     the label in front of the value, e.g. "Year"
+     kind     "year" or "rating", read by reviews-filters.js
+     current  { text, count } shown on the closed control
+     options  [{ text, count, href, selected, disabled, rating }]
+   Without JavaScript it is a <details> disclosure with links, so the year links still work. #}
+<details class="dropdown dropdown--{{ dd.kind }}" data-dropdown="{{ dd.kind }}">
+	<summary class="dropdown__button" id="{{ dd.id }}-button">
+		<span class="dropdown__name">{{ dd.name }}:</span>
+		<span class="dropdown__value" data-dropdown-value>{{ dd.current.text }}{% if dd.current.count != null %} <span class="dropdown__count">({{ dd.current.count }})</span>{% endif %}</span>
+		<svg class="dropdown__chevron" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true" focusable="false"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+	</summary>
+	<ul class="dropdown__menu" id="{{ dd.id }}-menu" aria-labelledby="{{ dd.id }}-button">
+		{% for o in dd.options %}
+		<li class="dropdown__item"{% if o.rating != null %} data-rating="{{ o.rating }}"{% endif %}>
+			{% if o.disabled %}
+			<span class="dropdown__option is-disabled" aria-disabled="true">{{ o.text }} <span class="dropdown__count">({{ o.count }})</span></span>
+			{% else %}
+			<a class="dropdown__option" href="{{ o.href }}"{% if o.selected %} aria-current="true"{% endif %}{% if o.rating != null %} data-rating="{{ o.rating }}"{% endif %}>
+				<span class="dropdown__check" aria-hidden="true">{% if o.selected %}&#10003;{% endif %}</span>
+				<span>{{ o.text }}{% if o.count != null %} <span class="dropdown__count">({{ o.count }})</span>{% endif %}</span>
+			</a>
+			{% endif %}
+		</li>
+		{% endfor %}
+	</ul>
+</details>
