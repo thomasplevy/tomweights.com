@@ -10,6 +10,12 @@ layout: layouts/base.njk
 			<time datetime="{{ page.date | htmlDate }}">{{ page.date | readableDate }}</time>
 			<span aria-hidden="true">·</span> {{ content | readingTime }}
 		</p>
+		{% if aiWritten %}
+		<aside class="ai-note" aria-label="About the author">
+			<p class="ai-note__label">Author</p>
+			<p>{{ aiNote or "An AI assistant drafted this post in my voice, working from my own ideas and notes. I read it, edited it, and signed off on it before it went up." }} <a href="/ai/">How I use AI on the blog</a></p>
+		</aside>
+		{% endif %}
 		{{ content | safe }}
 	</div>
 	{% set adjacent = collections.posts | neighbors(page) %}
